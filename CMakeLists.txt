@@ -1,4 +1,10 @@
 cmake_minimum_required(VERSION 3.22)
+include(CMakeDependentOption)
+
+if(NOT DEFINED CMAKE_CXX_STANDARD)
+  set(CMAKE_CXX_STANDARD 17)
+endif()
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(PROJECT_NAME mesh_sampling)
 set(PROJECT_DESCRIPTION "Sample pointcloud from meshes")
@@ -7,12 +13,17 @@ set(PROJECT_VERSION 1.3.1)
 set(PROJECT_USE_CMAKE_EXPORT TRUE)
 set(PROJECT_DEBUG_POSTFIX "_d")
 set(CXX_DISABLE_WERROR 1)
-set(CMAKE_CXX_STANDARD 17)
 
-option(
+option(USE_SYSTEM_QHULL "Use the system-provided Qhull" ON)
+cmake_dependent_option(
   USE_LEGACY_QHULL_STREAM
   "Force use of legacy C open_memstream workaround for Qhull output to prevent symbol interposition crashes"
-  OFF)
+  ON
+  "USE_SYSTEM_QHULL"
+  ON) # Default to ON when USE_SYSTEM_QHULL is ON
+set(QHULL_ROOT
+    ""
+    CACHE PATH "Prefix containing the bundled Qhull installation")
 
 # Check if the submodule cmake have been initialized
 set(JRL_CMAKE_MODULES "${CMAKE_CURRENT_LIST_DIR}/cmake")
@@ -54,7 +65,14 @@ list(APPEND CMAKE_MODULE_PATH ${PROJECT_SOURCE_DIR}/CMakeModules)
 find_package(mesh_sampling_3rd_party_assimp REQUIRED)
 find_package(CLI11 REQUIRED)
 add_project_dependency(Eigen3 REQUIRED NO_MODULE)
-add_project_dependency(Qhull REQUIRED)
+if(USE_SYSTEM_QHULL)
+  find_package(Qhull CONFIG REQUIRED)
+else()
+  if(QHULL_ROOT STREQUAL "")
+    message(FATAL_ERROR "QHULL_ROOT must be set when USE_SYSTEM_QHULL=OFF")
+  endif()
+  find_package(Qhull CONFIG REQUIRED PATHS "${QHULL_ROOT}" NO_DEFAULT_PATH)
+endif()
 
 install(
   FILES CMakeModules/Findmesh_sampling_3rd_party_assimp.cmake
