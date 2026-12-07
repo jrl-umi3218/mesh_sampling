@@ -11,8 +11,20 @@
     inputs:
     inputs.mc-rtc-nix.lib.mkFlakoboros inputs (
       { lib, ... }:
+      let
+        cppStandards = [
+          "17"
+          "20"
+        ];
+        mkCppOverlay = std: _final: prev: {
+          mesh-sampling = prev.mesh-sampling.overrideAttrs {
+            cmakeFlags = prev.mesh-sampling.cmakeFlags ++ [ "-DCMAKE_CXX_STANDARD=${std}" ];
+          };
+        };
+      in
       {
         extraPackages = [ "ninja" ];
+        extends = lib.foldl' (acc: std: acc // { "cpp${std}" = mkCppOverlay std; }) { } cppStandards;
         overrideAttrs.mesh-sampling =
           { drv-prev, pkgs-final, ... }:
           {

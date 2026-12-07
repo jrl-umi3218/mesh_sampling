@@ -1,5 +1,6 @@
 add_library(mesh_sampling SHARED mesh_sampling.cpp weighted_random_sampling.cpp)
 
+target_compile_features(mesh_sampling PUBLIC cxx_std_17)
 target_link_libraries(mesh_sampling PUBLIC mesh_sampling::assimp Eigen3::Eigen)
 target_compile_definitions(
   mesh_sampling
